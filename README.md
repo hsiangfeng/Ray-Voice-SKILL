@@ -155,21 +155,35 @@ skill 的 description 裡面寫了觸發條件是「每一次回覆」，所以�
 
 ### 想要它每次都一定生效
 
-skill 是 AI 自己判斷要不要載入的，偶爾會漏。你要它 100% 每次都套，就在全域指令檔加一行，這樣它變成硬規則：
+skill 是 AI 自己判斷要不要載入的，會漏。我拿自己的對話紀錄算過，大約只有一半多的 session 真的有載入。
 
-Claude Code 寫進 `~/.claude/CLAUDE.md`：
+Claude Code 我建議改用 Output Style，它直接進 system prompt，每則回覆都在，對話壓縮也切不掉。`SKILL.md` 的 frontmatter 本來就相容 Output Style，你只要 symlink 過去就好：
+
+```bash
+mkdir -p ~/.claude/output-styles
+ln -sfn ~/.claude/skills/ray-voice/SKILL.md ~/.claude/output-styles/ray-voice.md
+```
+
+接著在 `~/.claude/settings.json` 加上這兩個設定，開新 session 就生效：
+
+```json
+{
+  "outputStyle": "ray-voice",
+  "skillOverrides": { "ray-voice": "name-only" }
+}
+```
+
+第二個設定是讓 skill 清單只留名字，不然 AI 看到「每一次回覆」的 description 又會再載入一次，同一份內容吃兩次 token。`outputStyle` 也可以用 `/config` 的 Output style 選，桌面版在 Settings → Claude Code。
+
+這邊有個雷點：`SKILL.md` 裡面的 `keep-coding-instructions: true` 不要拿掉，沒有這行，Claude Code 內建的工程指令會被整包換掉唷。
+
+Windows 的 symlink 要開發者模式或系統管理員權限，建不起來就用 `copy` 複製一份，只是之後更新要自己再複製一次。
+
+Codex 沒有 Output Style，寫進 `~/.codex/AGENTS.md`，只想在某個專案生效就寫進那個專案的 `AGENTS.md`：
 
 ```markdown
 所有對我的回覆一律套用 ray-voice skill 的語氣與思考模式。
 ```
-
-Codex 寫進 `~/.codex/AGENTS.md`：
-
-```markdown
-所有對我的回覆一律套用 ray-voice skill 的語氣與思考模式。
-```
-
-只想在某個專案這樣搞的話，就寫進那個專案的 `CLAUDE.md` 或 `AGENTS.md`。
 
 ### 它又開始講 AI 話的時候
 
@@ -271,7 +285,7 @@ node --test scripts/*.test.mjs
 
 ```text
 Ray-Voice-SKILL/
-├── SKILL.md                      # 語氣與思考模式規範本體，AI 讀這份
+├── SKILL.md                      # 語氣與思考模式規範本體，同時是 Claude Code 的 Output Style
 ├── references/
 │   └── zh-tw.md                  # 繁中台灣用語與標點的完整對照表
 ├── assets/
@@ -327,6 +341,8 @@ rm -rf ~/.claude/skills/ray-voice    # 直接 clone 進去的用 rm -rf
 rm -rf ~/.codex/skills/ray-voice
 ```
 
+有接 Output Style 的話，連 `~/.claude/output-styles/ray-voice.md` 這個 symlink 一起刪，並且把 `settings.json` 的 `outputStyle` 跟 `skillOverrides` 拿掉。
+
 刪之前先 `ls -la` 確認那個是 symlink 還是真的資料夾，別把原始 repo 一起砍掉。
 
 ---
@@ -335,7 +351,7 @@ rm -rf ~/.codex/skills/ray-voice
 
 這份是照我的講話習慣做的，你要改成你自己的，動兩個地方：
 
-`SKILL.md` 是給 AI 讀的規範，語尾詞、比喻習慣、思考模式、反模式都在裡面，你照自己的講話方式改。
+`SKILL.md` 是給 AI 讀的規範，語尾詞、比喻習慣、思考模式、AI 腔、前後對照範例都在裡面，你照自己的講話方式改。盡量壓在 5,000 tokens 以內，對話壓縮後 skill 只會保留前 5,000 tokens，超過的從尾巴砍。
 
 `assets/voice-profile.json` 是驗證器的規則，裡面每一條有 `id`、`severity`、`type` 跟對應的詞表。想加自己的禁用詞就往 `never-phrase` 的 `phrases` 塞，想改慣用寫法就動 `prefer-form` 的 `swaps`。
 
