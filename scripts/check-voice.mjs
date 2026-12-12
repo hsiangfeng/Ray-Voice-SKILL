@@ -26,6 +26,8 @@
  *   --profile <path>           指定 voice-profile.json
  *   --help
  * 結束碼：0 全過；1 有 error（或 --strict 下有 warning）；2 用法錯誤。
+ *
+ * @see {@link ../docs/scripts/check-voice.spec.md} 完整規格與測試行為
  */
 
 import { existsSync, readFileSync, realpathSync } from 'node:fs';
