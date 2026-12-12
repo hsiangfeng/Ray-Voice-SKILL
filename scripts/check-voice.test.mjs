@@ -7,6 +7,11 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { mkdtempSync, rmSync, symlinkSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { check, loadProfile, scan } from './check-voice.mjs';
 
 const profile = loadProfile();
@@ -273,4 +278,20 @@ test('表格行裡的行內 code 示範錯誤分隔線不算數', () => {
   const md = ['## 標題', '', '| 符號 | 規則 |', '| ------ | ------ |',
     '| 表格分隔線 | 要有空格：`| ------ |`，不寫 `|------|` |'].join('\n');
   assert.equal(has(doc(md), 'table-sep-space'), false);
+});
+
+// ── 從命令列執行 ─────────────────────────────────────────────────────────
+
+test('透過 symlink 路徑執行時，應照常執行並輸出結果', () => {
+  const script = fileURLToPath(new URL('./check-voice.mjs', import.meta.url));
+  const linkDir = mkdtempSync(path.join(tmpdir(), 'check-voice-link-'));
+  try {
+    const link = path.join(linkDir, 'check-voice.mjs');
+    symlinkSync(script, link);
+    const result = spawnSync(process.execPath, [link, '--help'], { encoding: 'utf8' });
+    assert.equal(result.status, 0);
+    assert.notEqual(result.stdout.trim(), '');
+  } finally {
+    rmSync(linkDir, { recursive: true, force: true });
+  }
 });
