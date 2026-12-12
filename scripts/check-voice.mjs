@@ -26,9 +26,11 @@
  *   --profile <path>           指定 voice-profile.json
  *   --help
  * 結束碼：0 全過；1 有 error（或 --strict 下有 warning）；2 用法錯誤。
+ *
+ * @see {@link ../docs/scripts/check-voice.spec.md} 完整規格與測試行為
  */
 
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
@@ -475,11 +477,14 @@ if (import.meta.url === pathToFileURLSafe(process.argv[1])) {
   main();
 }
 
-/** process.argv[1] → file URL，供「是否被直接執行」判斷。 */
+/**
+ * process.argv[1] → file URL，供「是否被直接執行」判斷。
+ * 先用 realpathSync 解開 symlink：這個 skill 通常是透過 symlink 安裝的，不解開的話兩邊路徑對不上，腳本會什麼都不做就結束。
+ */
 function pathToFileURLSafe(p) {
   if (!p) return '';
   try {
-    return new URL(`file://${path.resolve(p)}`).href;
+    return new URL(`file://${realpathSync(p)}`).href;
   } catch {
     return '';
   }
